@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     # Secure flag sur le cookie (True en prod HTTPS, False en dev HTTP)
     COOKIE_SECURE: bool = False
 
+    # ── Email (SMTP) pour l'envoi d'OTP ──────────────────────────────────────
+    SMTP_HOST:     str  = "smtp.gmail.com"
+    SMTP_PORT:     int  = 587
+    SMTP_USER:     str  = ""
+    SMTP_PASSWORD: str  = ""
+    EMAIL_FROM:    str  = ""   # expéditeur affiché (défaut = SMTP_USER si vide)
+
     model_config = SettingsConfigDict(env_file=str(_ENV_FILE), extra="ignore")
 
     @property

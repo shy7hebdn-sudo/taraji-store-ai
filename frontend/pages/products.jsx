@@ -311,7 +311,6 @@ const ProductsPage = () => {
     <PageLayout>
       <PageHeader
         title="Products"
-        subtitle={<>{total} products · <span style={{ color: "#4ade80" }}>{inStockCount} in stock</span> · <span style={{ color: "#ff6b6b" }}>{outStockCount} out of stock</span></>}
       />
 
       {/* Filters */}

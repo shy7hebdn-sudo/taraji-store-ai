@@ -11,7 +11,7 @@ import PageLayout from "@/components/ui/PageLayout";
 import { PageHeader, StatCard, GoldCard, GoldCardHeader } from "@/components/ui/gold";
 import ChartCard from "@/components/ui/ChartCard";
 import {
-  BarChart2, Newspaper, ShoppingBag,
+  BarChart2, ShoppingBag,
   ThumbsUp, ThumbsDown, Minus,
 } from "lucide-react";
 
@@ -97,7 +97,6 @@ const ReportsPage = () => {
     { icon: <ThumbsUp size={18} color={GREEN} />,        label: "Positive",        value: sv.positive ?? 0,         color: GREEN     },
     { icon: <ThumbsDown size={18} color="#ff6b6b" />,    label: "Negative",        value: sv.negative ?? 0,         color: "#ff6b6b" },
     { icon: <Minus size={18} color={GOLD_L} />,          label: "Neutral",         value: sv.neutral ?? 0,          color: GOLD_L    },
-    { icon: <Newspaper size={18} color="#c084fc" />,     label: "Posts Scraped",   value: sc.posts_saved ?? 0,      color: "#c084fc" },
     { icon: <ShoppingBag size={18} color="#4ade80" />,   label: "Products",        value: totalProducts,            color: "#4ade80" },
   ];
 
@@ -141,7 +140,6 @@ const ReportsPage = () => {
     <PageLayout>
       <PageHeader
         title="Reports & Analytics"
-        subtitle="High-level reporting on comments, sentiment, channels and product performance."
       />
 
       {/* KPIs */}
@@ -151,26 +149,26 @@ const ReportsPage = () => {
 
       {/* Charts row 1 */}
       <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))" }}>
-        <ChartCard title="Sentiment Distribution" subtitle="Positive · Negative · Neutral">
+        <ChartCard title="Sentiment Distribution">
           <Doughnut data={sentimentData} options={donutOpts} />
         </ChartCard>
-        <ChartCard title="Classification Breakdown" subtitle="AI-assigned comment types">
+        <ChartCard title="Classification Breakdown">
           <Doughnut data={classData} options={donutOpts} />
         </ChartCard>
-        <ChartCard title="Volume by Channel" subtitle="Comments per platform">
+        <ChartCard title="Volume by Channel">
           <Bar data={channelData} options={barOpts} />
         </ChartCard>
       </div>
 
       {/* Charts row 2 */}
       <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: "1fr 1fr" }}>
-        <ChartCard title="Products by Category" subtitle="Catalogue breakdown">
+        <ChartCard title="Products by Category">
           <Bar data={categoryData} options={barOpts} />
         </ChartCard>
 
         {/* Product summary card */}
         <GoldCard>
-          <GoldCardHeader title="Product Inventory" subtitle="Stock overview across all products" />
+          <GoldCardHeader title="Product Inventory" />
           <div className="px-5 py-3">
             <MiniStat label="Total products"   value={totalProducts}  color={GOLD}      />
             <MiniStat label="In stock"         value={inStock}        color={GREEN}     />
@@ -185,7 +183,7 @@ const ReportsPage = () => {
 
       {/* Analysis pipeline summary */}
       <GoldCard>
-        <GoldCardHeader title="Analysis Pipeline" subtitle="Comment processing status" />
+        <GoldCardHeader title="Analysis Pipeline" />
         <div className="grid gap-0 px-5 py-3" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))" }}>
           {[
             { label: "Total",    value: ov.total_comments ?? 0, color: GOLD      },

@@ -1,0 +1,66 @@
+version: "3.9"
+
+# ── Taraji Store — Docker Compose Production ──────────────────────────────────
+# Lance avec : docker-compose up --build
+# Arrête avec : docker-compose down
+
+services:
+
+  # ── Frontend : Next.js 14 ────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: taraji_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000/api
+    depends_on:
+      - backend
+    networks:
+      - taraji_net
+    restart: unless-stopped
+
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: taraji_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/est-db
+    depends_on:
+      - mongo
+    volumes:
+      - ./backend:/app
+    networks:
+      - taraji_net
+    restart: unless-stopped
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+
+
+  mongo:
+    image: mongo:7
+    container_name: taraji_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - taraji_net
+    restart: unless-stopped
+
+# ── Volumes persistants ───────────────────────────────────────────────────────
+volumes:
+  mongo_data:
+    driver: local
+
+# ── Réseau interne isolé ──────────────────────────────────────────────────────
+networks:
+  taraji_net:
+    driver: bridge

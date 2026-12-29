@@ -1,16 +1,3 @@
-# app/api/endpoints/qa.py
-"""
-QA Answers — exact comment → answer lookup table.
-JSON file: app/data/qa_answers.json
-Collection: qa_answers
-
-Flow in analysis:
-  1. Exact match (case-insensitive) → return answer instantly
-  2. Fuzzy match (similarity > 0.85) → return answer
-  3. Rules (keywords) → return rule reply
-  4. Groq LLM → generate reply
-"""
-
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Optional
@@ -27,8 +14,6 @@ router = APIRouter()
 JSON_PATH = Path(__file__).resolve().parents[2] / "data" / "qa_answers.json"
 
 
-# ── Models ────────────────────────────────────────────────────────────────────
-
 class QAEntry(BaseModel):
     comment:        str
     answer_ar:      str
@@ -40,18 +25,10 @@ class QABulk(BaseModel):
     entries: list[QAEntry]
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
-
 def _normalize(text: str) -> str:
-    """Lowercase, strip, collapse spaces."""
     return re.sub(r'\s+', ' ', text.lower().strip())
 
 async def match_qa(text: str) -> Optional[dict]:
-    """
-    Look up the comment in qa_answers collection.
-    1. Exact match (normalized)
-    2. Returns the answer in the right language
-    """
     normalized = _normalize(text)
     doc = await db.db.qa_answers.find_one({"normalized": normalized})
     if not doc:
@@ -100,13 +77,10 @@ async def import_from_json(username: str = "system") -> dict:
         else:
             updated += 1
 
-    # Create index for fast lookup
     await db.db.qa_answers.create_index("normalized", unique=True)
 
     return {"created": created, "updated": updated, "total": created + updated}
 
-
-# ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.post("/qa/import")
 async def import_qa(current_user=Depends(require_admin)):

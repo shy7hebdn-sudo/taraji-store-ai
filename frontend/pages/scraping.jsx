@@ -68,6 +68,7 @@ const ScrapingPage = () => {
     finally { setLoading(false); }
   };
 
+
   if (!isAuthReady || !isAuthenticated) return null;
 
   const kpis = [
@@ -106,7 +107,6 @@ const ScrapingPage = () => {
     <PageLayout maxWidth="860px">
       <PageHeader
         title="Scraping"
-        subtitle="Import posts and comments from Facebook, Instagram and TikTok via Apify."
         action={
           <button onClick={fetchStats}
             className="inline-flex items-center justify-center w-9 h-9 rounded-lg cursor-pointer"
@@ -117,7 +117,7 @@ const ScrapingPage = () => {
       />
 
       {/* Stats */}
-      <div className="grid gap-3 mb-6" style={{ gridTemplateColumns: "repeat(6,1fr)" }}>
+      <div className="grid gap-3 mb-4" style={{ gridTemplateColumns: "repeat(6,1fr)" }}>
         {kpis.map((k, i) => (
           <GoldCard key={k.label} className="p-3 text-center">
             <p className="text-[1.3rem] font-extrabold leading-none" style={{ color: k.color }}>{k.value}</p>
@@ -126,9 +126,10 @@ const ScrapingPage = () => {
         ))}
       </div>
 
+
       {/* Apify Token */}
       <GoldCard className="p-5 mb-5">
-        <GoldCardHeader title="Apify Token" subtitle="Required for all scrapers — get yours free at apify.com" />
+        <GoldCardHeader title="Apify Token" />
         <div className="mt-3 flex flex-col gap-2">
           <InputField label="API Token" type="password" value={apifyToken}
             onChange={e => setApifyToken(e.target.value)} placeholder="apify_api_xxxxxxxxxxxx" />
@@ -159,7 +160,7 @@ const ScrapingPage = () => {
       {/* Facebook */}
       {activeTab === "facebook" && (
         <GoldCard className="p-5">
-          <GoldCardHeader title="Facebook Scraper" subtitle="Scrape posts and comments from a Facebook page" />
+          <GoldCardHeader title="Facebook Scraper" />
           <ScraperForm>
             <InputField label="Page URL" value={fbUrl} onChange={e => setFbUrl(e.target.value)}
               placeholder="https://www.facebook.com/tarajistoreofficiel" readOnly />
@@ -183,7 +184,7 @@ const ScrapingPage = () => {
       {/* Instagram */}
       {activeTab === "instagram" && (
         <GoldCard className="p-5">
-          <GoldCardHeader title="Instagram Scraper" subtitle="Scrape posts and comments from an Instagram account" />
+          <GoldCardHeader title="Instagram Scraper" />
           <ScraperForm>
             <InputField label="Profile URL" value={igUrl} onChange={e => setIgUrl(e.target.value)}
               placeholder="https://www.instagram.com/tarajistore19/" readOnly />
@@ -207,7 +208,7 @@ const ScrapingPage = () => {
       {/* TikTok */}
       {activeTab === "tiktok" && (
         <GoldCard className="p-5">
-          <GoldCardHeader title="TikTok Scraper" subtitle="Scrape videos and comments from a TikTok account" />
+          <GoldCardHeader title="TikTok Scraper" />
           <ScraperForm>
             <InputField label="Profile URL" value={ttUrl} onChange={e => setTtUrl(e.target.value)}
               placeholder="https://www.tiktok.com/@taraji.store" readOnly />

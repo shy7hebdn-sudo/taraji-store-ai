@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   ExternalLink, MessageCircle, Heart, Share2, ShoppingBag,
   RefreshCw, ChevronDown, ChevronUp, Sparkles, Trash2,
-  Copy, Check, Pencil, Save, X,
+  Copy, Check, Pencil, Save, X, Image,
 } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -43,7 +43,7 @@ const SourceBadge = ({ source }) => {
 
 const SentimentBadge = ({ sentiment }) => {
   if (!sentiment) return null;
-  const s = SENTIMENT[sentiment];
+  const s = SENTIMENT[sentiment] ?? SENTIMENT.neutral;
   return (
     <span className="text-[0.65rem] font-semibold px-1.5 py-0.5 rounded capitalize"
       style={{ background: s.bg, border: `1px solid ${s.border}`, color: s.color }}>
@@ -57,6 +57,99 @@ const StatPill = ({ icon, value, color = "rgba(240,237,232,0.4)" }) => (
     {icon}{value ?? 0}
   </span>
 );
+
+// ── Source-branded placeholder icons ─────────────────────────────────────────
+const SOURCE_ICONS = {
+  instagram: (
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="2" width="20" height="20" rx="5" stroke="#e1306c" strokeWidth="1.5"/>
+      <circle cx="12" cy="12" r="4" stroke="#e1306c" strokeWidth="1.5"/>
+      <circle cx="17.5" cy="6.5" r="1" fill="#e1306c"/>
+    </svg>
+  ),
+  tiktok: (
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
+  facebook: (
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" stroke="#1877f2" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
+};
+
+// ── Media preview with fallback placeholder ───────────────────────────────────
+const MediaPreview = ({ post }) => {
+  const [imgError, setImgError] = useState(false);
+  const mediaSrc = post.thumbnail_url || post.image_url;
+  const href     = post.post_url || post.video_url || "#";
+  const s        = SOURCE_STYLES[post.source] || SOURCE_STYLES.facebook;
+
+  // No media at all — show branded placeholder
+  if (!mediaSrc || imgError) {
+    return (
+      <div className="mt-3 rounded-lg flex items-center justify-center gap-3"
+        style={{
+          border: `1px solid ${s.border}`,
+          background: s.bg,
+          height: 80,
+          maxWidth: 340,
+        }}>
+        <div style={{ opacity: 0.6 }}>{SOURCE_ICONS[post.source] || <Image size={28} style={{ color: "rgba(240,237,232,0.3)" }} />}</div>
+        <div>
+          <p className="text-[0.72rem] font-semibold capitalize" style={{ color: s.color }}>{post.source}</p>
+          <p className="text-[0.65rem] text-[rgba(240,237,232,0.3)]">
+            {post.media_type === "video" ? "Video post" : "No preview available"}
+          </p>
+        </div>
+        {href !== "#" && (
+          <a href={href} target="_blank" rel="noopener noreferrer"
+            className="ml-auto mr-3 flex items-center gap-1 text-[0.68rem] no-underline"
+            style={{ color: s.color, opacity: 0.7 }}>
+            <ExternalLink size={11} />
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 rounded-lg overflow-hidden"
+      style={{ border: "1px solid rgba(200,151,42,.12)", maxWidth: 340 }}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="block relative group">
+        <img
+          src={mediaSrc}
+          alt="Post media"
+          className="w-full object-cover"
+          style={{ maxHeight: 220, display: "block" }}
+          onError={() => setImgError(true)}
+          referrerPolicy="no-referrer"
+          crossOrigin="anonymous"
+        />
+        {/* Play overlay for videos */}
+        {post.media_type === "video" && (
+          <div className="absolute inset-0 flex items-center justify-center"
+            style={{ background: "rgba(0,0,0,0.35)" }}>
+            <div className="w-12 h-12 rounded-full flex items-center justify-center"
+              style={{ background: "rgba(200,151,42,0.85)" }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#0A0C0F">
+                <polygon points="5,3 19,12 5,21" />
+              </svg>
+            </div>
+          </div>
+        )}
+        {/* Source badge overlay */}
+        <div className="absolute top-2 left-2">
+          <span className="text-[0.6rem] font-bold px-1.5 py-0.5 rounded capitalize"
+            style={{ background: s.bg, border: `1px solid ${s.border}`, color: s.color, backdropFilter: "blur(4px)" }}>
+            {post.source}
+          </span>
+        </div>
+      </a>
+    </div>
+  );
+};
 
 const IconBtn = ({ onClick, title, children, danger = false, disabled = false }) => (
   <button onClick={onClick} title={title} disabled={disabled}
@@ -380,33 +473,7 @@ const PostCard = ({ post: initialPost, getToken, isAdmin }) => {
         )}
 
         {/* Media preview */}
-        {(post.thumbnail_url || post.image_url) && (
-          <div className="mt-3 rounded-lg overflow-hidden"
-            style={{ border: "1px solid rgba(200,151,42,.12)", maxWidth: 340 }}>
-            <a href={post.post_url || post.video_url || "#"} target="_blank" rel="noopener noreferrer"
-              className="block relative group">
-              <img
-                src={post.thumbnail_url || post.image_url}
-                alt="Post media"
-                className="w-full object-cover"
-                style={{ maxHeight: 220, display: "block" }}
-                onError={e => { e.currentTarget.style.display = "none"; }}
-              />
-              {/* Play icon overlay for videos */}
-              {post.media_type === "video" && (
-                <div className="absolute inset-0 flex items-center justify-center"
-                  style={{ background: "rgba(0,0,0,0.35)" }}>
-                  <div className="w-12 h-12 rounded-full flex items-center justify-center"
-                    style={{ background: "rgba(200,151,42,0.85)" }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#0A0C0F">
-                      <polygon points="5,3 19,12 5,21" />
-                    </svg>
-                  </div>
-                </div>
-              )}
-            </a>
-          </div>
-        )}
+        <MediaPreview post={post} />
 
         {/* Stats + link */}
         <div className="flex items-center gap-4 mt-2.5">
@@ -551,6 +618,7 @@ const PostsPage = () => {
     }
   };
 
+
   if (!isAuthReady || !isAuthenticated) return null;
 
   const totalPages  = Math.max(1, Math.ceil(total / limit));
@@ -565,18 +633,14 @@ const PostsPage = () => {
     <PageLayout>
       <PageHeader
         title="Posts & Comments"
-        subtitle={
-          <>
-            {total} posts ·{" "}
-            <span style={{ color: "#4ade80" }}>{withProduct} linked to product</span>
-          </>
-        }
         action={
-          <button onClick={fetchPosts}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg cursor-pointer"
-            style={{ background: "rgba(200,151,42,.06)", border: "1px solid rgba(200,151,42,.2)", color: "rgba(200,151,42,.7)" }}>
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button onClick={fetchPosts}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg cursor-pointer"
+              style={{ background: "rgba(200,151,42,.06)", border: "1px solid rgba(200,151,42,.2)", color: "rgba(200,151,42,.7)" }}>
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+            </button>
+          </div>
         }
       />
 

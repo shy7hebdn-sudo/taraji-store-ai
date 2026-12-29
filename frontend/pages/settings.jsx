@@ -41,7 +41,7 @@ const SettingsPage = () => {
 
   return (
     <PageLayout maxWidth="680px">
-      <PageHeader title="Settings" subtitle="Manage your account preferences and security." />
+      <PageHeader title="Settings" />
       <ProfileCard username={username} userRole={userRole} />
       <PasswordCard onSubmit={handleSave}>
         <InputField label="New Password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter new password" />

@@ -1,0 +1,38 @@
+{
+  "naive_bayes_sentiment": {
+    "accuracy": 0.7,
+    "f1": 0.4737,
+    "precision": 0.4773,
+    "recall": 0.4943
+  },
+  "logistic_regression_sentiment": {
+    "accuracy": 0.7,
+    "f1": 0.4786,
+    "precision": 0.5031,
+    "recall": 0.4943
+  },
+  "svm_sentiment": {
+    "accuracy": 0.7667,
+    "f1": 0.5317,
+    "precision": 0.5167,
+    "recall": 0.5549
+  },
+  "naive_bayes_classification": {
+    "accuracy": 0.6,
+    "f1": 0.2422,
+    "precision": 0.2533,
+    "recall": 0.2708
+  },
+  "logistic_regression_classification": {
+    "accuracy": 0.5667,
+    "f1": 0.2222,
+    "precision": 0.25,
+    "recall": 0.25
+  },
+  "svm_classification": {
+    "accuracy": 0.6667,
+    "f1": 0.4299,
+    "precision": 0.4275,
+    "recall": 0.4583
+  }
+}

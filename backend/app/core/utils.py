@@ -6,16 +6,7 @@ from app.core.security import decode_token
 
 
 def detect_lang(text: str) -> str:
-    """
-    Détecte la langue d'un texte : Darija/Arabe, Français ou Anglais.
-
-    Ordre de priorité :
-    1. Script arabe Unicode (U+0600–U+06FF) → "ar"
-    2. Mots-clés Darija tunisienne translittérée → "ar"
-    3. Mots-clés français courants → "fr"
-    4. Mots-clés anglais courants → "en"
-    5. Défaut → "ar" (la majorité des commentaires Taraji Store sont en Darija)
-    """
+  
     # 1. Présence de caractères arabes (script natif)
     if any('\u0600' <= c <= '\u06FF' for c in text):
         return "ar"
@@ -37,9 +28,9 @@ def detect_lang(text: str) -> str:
         # adjectifs / adverbes
         r'barcha|behi|behia|mrigel|mrigla|'
         r'mabrouk|barka|yikhzi|'
-        r'sa7bi|sa7ba|khouya|khti|'
+        r'sa7bi|khouya|khti|'
         # questions / prix
-        r'b9addech|b9adech|9addech|chhal|chnou|chkoun|kifech|'
+        r'b9addech|b9adech|9addech|chnou|chkoun|kifech|'
         r'win|waqteh|waqtash|'
         # mots courants
         r'mte3|mte3ha|mte3na|mte3hom|'
@@ -69,20 +60,9 @@ def detect_lang(text: str) -> str:
     if FR_KEYWORDS.search(t):
         return "fr"
 
-    # 4. Anglais
-    EN_KEYWORDS = re.compile(
-        r'\b(the|this|that|is|are|was|were|'
-        r'i|you|he|she|we|they|'
-        r'how|much|when|where|what|why|'
-        r'price|size|color|order|delivery|available|'
-        r'good|great|love|nice|best|'
-        r'please|thank|thanks|hello|hi)\b',
-        re.IGNORECASE
-    )
-    if EN_KEYWORDS.search(t):
-        return "en"
+   
 
-    # 5. Défaut : Darija (majorité des commentaires Taraji Store)
+    # 4. Défaut : Darija (majorité des commentaires Taraji Store)
     return "ar"
 
 

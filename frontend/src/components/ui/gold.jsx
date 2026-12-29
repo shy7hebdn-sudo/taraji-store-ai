@@ -29,10 +29,9 @@ export const GoldCard = ({ children, className = "", style = {} }) => (
   </div>
 );
 
-export const GoldCardHeader = ({ title, subtitle }) => (
+export const GoldCardHeader = ({ title }) => (
   <div className="px-5 py-4" style={{ borderBottom: "1px solid rgba(200,151,42,.12)" }}>
     <p className="font-semibold text-[rgba(240,237,232,0.85)] text-[0.9rem]">{title}</p>
-    {subtitle && <p className="text-[0.75rem] text-[rgba(240,237,232,0.35)] mt-0.5">{subtitle}</p>}
   </div>
 );
 
@@ -328,7 +327,6 @@ export const PasswordCard = ({ onSubmit, children, delay = ".12s" }) => (
       </div>
       <div>
         <p className="font-semibold text-[rgba(240,237,232,0.85)] text-[0.9rem]">Change Password</p>
-        <p className="text-[0.75rem] text-[rgba(240,237,232,0.35)] mt-px">Update your login credentials</p>
       </div>
     </div>
     <form onSubmit={onSubmit} className="flex flex-col gap-4">{children}</form>

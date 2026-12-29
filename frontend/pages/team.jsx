@@ -27,11 +27,11 @@ const TeamPage = () => {
 
   return (
     <PageLayout maxWidth="1200px">
-      <PageHeader title="Team" subtitle="All registered team members." />
+      <PageHeader title="Team" />
 
       {/* Team list */}
       <GoldCard>
-        <GoldCardHeader title="Team Members" subtitle={`${operators.length} registered account${operators.length !== 1 ? "s" : ""}`} />
+        <GoldCardHeader title="Team Members" />
         <GoldTable headers={headers}>
           {operators.length === 0 ? (
             <tr><td colSpan={4} className="p-12 text-center text-[rgba(240,237,232,0.3)] text-[0.875rem]">No members found.</td></tr>

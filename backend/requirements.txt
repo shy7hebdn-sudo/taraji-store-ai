@@ -8,3 +8,8 @@ python-jose[cryptography]==3.5.0
 bcrypt==4.3.0
 httpx==0.28.1
 python-multipart==0.0.20
+# ── ML / Data Science ─────────────────────────────────────────────────────────
+scikit-learn==1.5.2
+joblib==1.4.2
+matplotlib==3.9.2
+numpy==1.26.4

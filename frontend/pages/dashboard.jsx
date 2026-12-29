@@ -13,7 +13,7 @@ import { PageHeader, StatCard } from "@/components/ui/gold";
 import ChartCard from "@/components/ui/ChartCard";
 import {
   MessageSquare, AlertTriangle, Clock, Sparkles,
-  TrendingUp, Newspaper, ShoppingBag, Package,
+  TrendingUp, ShoppingBag, Package,
 } from "lucide-react";
 
 ChartJS.register(
@@ -86,7 +86,6 @@ const DashboardPage = () => {
     { icon: <Sparkles size={18} color="#4ade80" />,      label: "Analyzed",       value: ov.analyzed ?? 0,          color: "#4ade80" },
     { icon: <AlertTriangle size={18} color="#ff6b6b" />, label: "Negative",       value: sv.negative ?? 0,          color: "#ff6b6b" },
     { icon: <TrendingUp size={18} color={GOLD_L} />,     label: "Analysis Rate",  value: ov.analysis_rate ?? "0%",  color: GOLD_L  },
-    { icon: <Newspaper size={18} color="#c084fc" />,     label: "Posts Scraped",  value: sc.posts_saved ?? 0,       color: "#c084fc" },
     { icon: <ShoppingBag size={18} color="#4ade80" />,   label: "Products",       value: products.total,            color: "#4ade80" },
     { icon: <Package size={18} color={GOLD} />,          label: "In Stock",       value: products.in_stock,         color: GOLD    },
   ];
@@ -131,7 +130,6 @@ const DashboardPage = () => {
     <PageLayout>
       <PageHeader
         title="Dashboard"
-        subtitle="Real-time overview of comments, posts, products and AI analysis."
       />
 
       {/* KPI grid */}
@@ -141,20 +139,20 @@ const DashboardPage = () => {
 
       {/* Charts row 1 */}
       <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))" }}>
-        <ChartCard title="Comments by Status" subtitle="Breakdown across all workflow stages">
+        <ChartCard title="Comments by Status">
           <Bar data={statusData} options={chartDefaults} />
         </ChartCard>
-        <ChartCard title="Sentiment Distribution" subtitle="Positive · Negative · Neutral split">
+        <ChartCard title="Sentiment Distribution">
           <Doughnut data={sentimentData} options={donutOpts} />
         </ChartCard>
       </div>
 
       {/* Charts row 2 */}
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))" }}>
-        <ChartCard title="Classification Types" subtitle="How the AI categorised each comment">
+        <ChartCard title="Classification Types">
           <Pie data={classData} options={donutOpts} />
         </ChartCard>
-        <ChartCard title="Volume by Channel" subtitle="Comments collected per platform">
+        <ChartCard title="Volume by Channel">
           <Bar data={channelData} options={chartDefaults} />
         </ChartCard>
       </div>

@@ -142,24 +142,40 @@ async def run_actor(actor_id: str, token: str, input_data: dict) -> List[dict]:
 
 
 def _extract_fb_image(p: dict) -> str | None:
-    """Extract first image URL from Facebook post media array."""
+    """Extract first image URL from Facebook post — checks all known Apify field shapes."""
+    # Top-level shortcut fields (apify~facebook-posts-scraper v3+)
+    for field in ("topImage", "image", "imageUrl", "full_picture", "picture"):
+        val = p.get(field) or ""
+        if isinstance(val, str) and val.startswith("http"):
+            return val
+
+    # media[] array — each item may have photo.image / photo.uri / images[]
     for m in (p.get("media") or []):
         photo = m.get("photo") or {}
         for key in ("image", "uri", "src", "url"):
             val = photo.get(key) or m.get(key) or ""
             url = val if isinstance(val, str) else ""
-            if url and url.startswith("http") and "facebook" not in url.lower():
+            if url and url.startswith("http") and "facebook.com" not in url:
                 return url
         for img in (m.get("images") or []):
             src = img.get("src") or img.get("uri") or img.get("url") or ""
             src = src if isinstance(src, str) else ""
             if src and src.startswith("http"):
                 return src
+
+    # photos[] top-level array
     for ph in (p.get("photos") or []):
         src = ph.get("src") or ph.get("uri") or ph.get("url") or ""
         src = src if isinstance(src, str) else ""
         if src and src.startswith("http"):
             return src
+
+    # attachments[] — used in some actor versions
+    for att in (p.get("attachments") or []):
+        src = att.get("url") or att.get("src") or att.get("image") or ""
+        if isinstance(src, str) and src.startswith("http") and "facebook.com" not in src:
+            return src
+
     return None
 
 def _extract_fb_video(p: dict) -> str | None:
@@ -217,7 +233,13 @@ async def save_posts(raw_posts: List[dict], source: str, username: str) -> int:
                               or _extract_fb_image(p)
                               or None,
             "video_url":      p.get("webVideoUrl") or p.get("videoUrl") or _extract_fb_video(p) or None,
-            "image_url":      p.get("displayUrl") or p.get("imageUrl") or _extract_fb_image(p) or None,
+            "image_url":      (
+                              p.get("displayUrl")
+                              or p.get("imageUrl")
+                              or (p.get("images") or [None])[0]
+                              or _extract_fb_image(p)
+                              or None
+                              ),
             "media_type":     "video" if (p.get("webVideoUrl") or p.get("videoUrl") or _extract_fb_video(p)) else
                               "image" if (p.get("displayUrl") or p.get("imageUrl") or _extract_fb_image(p)) else None,
         }
@@ -587,6 +609,55 @@ async def get_post_comments(
     }
 
 # ── Utility endpoints ─────────────────────────────────────────────────────────
+
+@router.post("/posts/repair-media")
+async def repair_posts_media(_=Depends(require_operator)):
+    """
+    Backfill thumbnail_url / image_url / video_url / media_type for posts
+    that were scraped before the improved media extraction logic.
+    Only updates posts where all media fields are null.
+    """
+    query  = {"thumbnail_url": None, "image_url": None, "video_url": None, "raw_data": {"$exists": True}}
+    cursor = db.db.posts.find(query, {"_id": 1, "raw_data": 1, "source": 1})
+    updated = 0
+    async for doc in cursor:
+        p   = doc.get("raw_data") or {}
+        src = doc.get("source", "")
+
+        thumbnail = (
+            (p.get("videoMeta") or {}).get("coverUrl")
+            or p.get("displayUrl")
+            or p.get("thumbnailUrl")
+            or p.get("previewUrl")
+            or _extract_fb_image(p)
+            or None
+        )
+        video = p.get("webVideoUrl") or p.get("videoUrl") or _extract_fb_video(p) or None
+        image = (
+            p.get("displayUrl")
+            or p.get("imageUrl")
+            or (p.get("images") or [None])[0]
+            or _extract_fb_image(p)
+            or None
+        )
+        media_type = (
+            "video" if video else
+            "image" if (image or thumbnail) else None
+        )
+
+        if thumbnail or video or image:
+            await db.db.posts.update_one(
+                {"_id": doc["_id"]},
+                {"$set": {
+                    "thumbnail_url": thumbnail,
+                    "video_url":     video,
+                    "image_url":     image,
+                    "media_type":    media_type,
+                }},
+            )
+            updated += 1
+
+    return {"success": True, "updated": updated}
 
 @router.post("/scrape/test")
 async def test_apify(apify_token: str, _=Depends(require_operator)):

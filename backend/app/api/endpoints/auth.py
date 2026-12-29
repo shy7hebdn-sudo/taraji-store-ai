@@ -4,13 +4,26 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any
 from bson import ObjectId
+import secrets
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 from app.models.user import UserCreate, UserResponse, UserLogin, TokenResponse, UserUpdate
 
 # Schéma minimal pour le changement de mot de passe
 from pydantic import BaseModel
+
 class PasswordChange(BaseModel):
     password: str
+
+class ForgotPasswordRequest(BaseModel):
+    username: str
+
+class ResetPasswordRequest(BaseModel):
+    username: str
+    code: str
+    new_password: str
 
 from app.core.security import get_password_hash, verify_password, create_access_token, decode_token
 from app.core.config import settings
@@ -77,8 +90,8 @@ def _set_auth_cookie(response: Response, token: str) -> None:
 
 @router.post("/register", response_model=UserResponse, status_code=201)
 async def register(user: UserCreate, current_user: Dict = Depends(get_current_active_user)):
-    """Crée un compte utilisateur — réservé aux admins."""
-    if current_user.get("role") != "admin":
+    """Crée un compte utilisateur — réservé aux admins et superadmin."""
+    if current_user.get("role") not in ("admin", "superadmin"):
         raise HTTPException(403, detail="Création de compte réservée aux admins")
     if await db.db.users.find_one({"$or": [{"username": user.username}, {"email": user.email}]}):
         raise HTTPException(400, detail="Nom d'utilisateur ou email déjà utilisé")
@@ -148,7 +161,7 @@ async def get_me(current_user: Dict = Depends(get_current_active_user)):
 @router.get("/users")
 async def get_users(current_user: Dict = Depends(get_current_active_user)):
     """Liste tous les utilisateurs — réservé aux admins."""
-    if current_user.get("role") != "admin":
+    if current_user.get("role") not in ("admin", "superadmin"):
         raise HTTPException(403, detail="Accès réservé aux admins")
     users = await db.db.users.find({}, {"hashed_password": 0}).to_list(200)
     return {"users": [{**u, "id": str(u["_id"])} for u in users]}
@@ -156,7 +169,7 @@ async def get_users(current_user: Dict = Depends(get_current_active_user)):
 @router.put("/users/{username}")
 async def update_user(username: str, data: UserUpdate, current_user: Dict = Depends(get_current_active_user)):
     """Met à jour un utilisateur — réservé aux admins."""
-    if current_user.get("role") != "admin":
+    if current_user.get("role") not in ("admin", "superadmin"):
         raise HTTPException(403, detail="Accès réservé aux admins")
     update = {k: v for k, v in data.dict(exclude_unset=True).items() if v is not None}
     if "name" in update:
@@ -173,7 +186,7 @@ async def update_user(username: str, data: UserUpdate, current_user: Dict = Depe
 @router.delete("/users/{username}")
 async def delete_user(username: str, current_user: Dict = Depends(get_current_active_user)):
     """Supprime un utilisateur — réservé aux admins."""
-    if current_user.get("role") != "admin":
+    if current_user.get("role") not in ("admin", "superadmin"):
         raise HTTPException(403, detail="Accès réservé aux admins")
     if username == current_user["username"]:
         raise HTTPException(400, detail="Impossible de supprimer son propre compte")
@@ -247,4 +260,120 @@ async def get_user_stats(username: str, current_user: Dict = Depends(get_current
             for c in recent_analyzed
         ],
     }
+
+
+# ── Mot de passe oublié (OTP par email) ──────────────────────────────────────
+
+OTP_TTL_MINUTES = 10  # l'OTP expire après 10 minutes
+
+
+def _send_otp_email(to_email: str, otp_code: str, username: str) -> None:
+    """Envoie l'OTP par email via SMTP. Lève une exception si la config est manquante."""
+    if not settings.SMTP_USER or not settings.SMTP_PASSWORD:
+        raise RuntimeError("SMTP non configuré — renseignez SMTP_USER et SMTP_PASSWORD dans .env")
+
+    sender = settings.EMAIL_FROM or settings.SMTP_USER
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = "Taraji Store — Code de réinitialisation"
+    msg["From"]    = sender
+    msg["To"]      = to_email
+
+    text_body = (
+        f"Bonjour {username},\n\n"
+        f"Votre code de réinitialisation de mot de passe est : {otp_code}\n\n"
+        f"Ce code est valable {OTP_TTL_MINUTES} minutes.\n\n"
+        "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+    )
+    html_body = f"""
+    <html><body style="font-family:sans-serif;color:#222;">
+      <h2 style="color:#C8972A;">Taraji Store</h2>
+      <p>Bonjour <strong>{username}</strong>,</p>
+      <p>Votre code de réinitialisation de mot de passe est :</p>
+      <p style="font-size:2rem;font-weight:bold;letter-spacing:.2em;color:#C8972A;">{otp_code}</p>
+      <p>Ce code est valable <strong>{OTP_TTL_MINUTES} minutes</strong>.</p>
+      <hr/>
+      <p style="font-size:.8rem;color:#888;">Si vous n'avez pas demandé cette réinitialisation, ignorez cet email.</p>
+    </body></html>
+    """
+
+    msg.attach(MIMEText(text_body, "plain"))
+    msg.attach(MIMEText(html_body, "html"))
+
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+        server.ehlo()
+        server.starttls()
+        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+        server.sendmail(sender, to_email, msg.as_string())
+
+
+@router.post("/forgot-password")
+async def forgot_password(data: ForgotPasswordRequest):
+    """
+    Génère un OTP à 6 chiffres, le stocke en base (TTL 10 min)
+    et l'envoie à l'adresse email de l'utilisateur.
+    Retourne toujours 200 pour ne pas révéler l'existence du compte.
+    """
+    user = await get_user_doc(data.username)
+    if not user or not user.get("email"):
+        # Réponse générique pour éviter l'énumération de comptes
+        return {"message": "Si ce compte existe, un email a été envoyé."}
+
+    otp_code = str(secrets.randbelow(900000) + 100000)  # 6 chiffres
+    expires  = datetime.now(timezone.utc) + timedelta(minutes=OTP_TTL_MINUTES)
+
+    # Upsert : un seul OTP actif par utilisateur
+    await db.db.password_resets.update_one(
+        {"username": data.username},
+        {"$set": {"code": otp_code, "expires_at": expires, "used": False}},
+        upsert=True,
+    )
+
+    try:
+        _send_otp_email(to_email=user["email"], otp_code=otp_code, username=data.username)
+    except Exception as exc:
+        # Log l'erreur sans exposer les détails au client
+        print(f"[forgot-password] Erreur envoi email : {exc}")
+        raise HTTPException(500, detail="Impossible d'envoyer l'email. Vérifiez la configuration SMTP.")
+
+    return {"message": "Si ce compte existe, un email a été envoyé."}
+
+
+@router.post("/reset-password")
+async def reset_password(data: ResetPasswordRequest):
+    """
+    Vérifie l'OTP et met à jour le mot de passe si valide.
+    L'OTP est invalidé après utilisation.
+    """
+    if len(data.new_password) < 6:
+        raise HTTPException(400, detail="Le mot de passe doit contenir au moins 6 caractères")
+
+    record = await db.db.password_resets.find_one({"username": data.username})
+    if not record:
+        raise HTTPException(400, detail="Code invalide ou expiré")
+
+    if record.get("used"):
+        raise HTTPException(400, detail="Ce code a déjà été utilisé")
+
+    expires_at = record.get("expires_at")
+    if expires_at and datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(400, detail="Code expiré — demandez un nouveau code")
+
+    if record.get("code") != data.code:
+        raise HTTPException(400, detail="Code incorrect")
+
+    # Marquer comme utilisé et mettre à jour le mot de passe
+    await db.db.password_resets.update_one(
+        {"username": data.username},
+        {"$set": {"used": True}},
+    )
+    await db.db.users.update_one(
+        {"username": data.username},
+        {"$set": {
+            "hashed_password": get_password_hash(data.new_password),
+            "updated_at": datetime.now(timezone.utc),
+        }},
+    )
+
+    return {"message": "Mot de passe réinitialisé avec succès"}
 

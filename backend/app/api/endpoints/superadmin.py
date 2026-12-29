@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request, Response
 from datetime import datetime, timezone
 from typing import Dict, Any
 from bson import ObjectId
+from pydantic import BaseModel
 
 from app.models.user import UserCreate, UserRole, UserLogin, TokenResponse
 from app.core.security import verify_password, get_password_hash, create_access_token, decode_token
@@ -20,6 +21,12 @@ from app.core.db import db
 from app.core.utils import token_from_request
 
 router = APIRouter()
+
+
+class UserUpdate(BaseModel):
+    name:     str = ""
+    email:    str = ""
+    password: str = ""
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -144,3 +151,55 @@ async def toggle_any_user(username: str, _: Dict = Depends(get_superadmin_user))
         {"$set": {"is_active": new_val, "updated_at": datetime.now(timezone.utc)}}
     )
     return {"username": username, "is_active": new_val}
+
+
+# ── Gestion des comptes operator ──────────────────────────────────────────────
+
+@router.post("/operators", status_code=201)
+async def create_operator(user: UserCreate, _: Dict = Depends(get_superadmin_user)):
+    """Crée un nouveau compte operator — réservé au superadmin."""
+    if await db.db.users.find_one({"$or": [{"username": user.username}, {"email": user.email}]}):
+        raise HTTPException(400, detail="Nom d'utilisateur ou email déjà utilisé")
+    now     = datetime.now(timezone.utc)
+    user_id = str(ObjectId())
+    doc     = {
+        "_id":             user_id,
+        "username":        user.username,
+        "email":           user.email,
+        "full_name":       user.full_name,
+        "role":            UserRole.OPERATOR,
+        "hashed_password": get_password_hash(user.password),
+        "is_active":       True,
+        "created_at":      now,
+        "updated_at":      now,
+        "last_login":      None,
+    }
+    await db.db.users.insert_one(doc)
+    return {**{k: v for k, v in doc.items() if k != "hashed_password"}, "id": user_id}
+
+@router.put("/operators/{username}")
+async def update_operator(username: str, data: UserUpdate, _: Dict = Depends(get_superadmin_user)):
+    """Met à jour un operator (nom, email, mot de passe)."""
+    user = await db.db.users.find_one({"username": username})
+    if not user:
+        raise HTTPException(404, detail="Utilisateur introuvable")
+    if user.get("role") not in (UserRole.OPERATOR, UserRole.ADMIN):
+        raise HTTPException(400, detail="Cet endpoint ne gère que les operators et admins")
+    update: dict = {"updated_at": datetime.now(timezone.utc)}
+    if data.name:     update["full_name"] = data.name
+    if data.email:    update["email"]     = data.email
+    if data.password: update["hashed_password"] = get_password_hash(data.password)
+    await db.db.users.update_one({"username": username}, {"$set": update})
+    updated = await db.db.users.find_one({"username": username}, {"hashed_password": 0})
+    return {**updated, "id": str(updated["_id"])}
+
+@router.delete("/operators/{username}")
+async def delete_operator(username: str, _: Dict = Depends(get_superadmin_user)):
+    """Supprime un operator — réservé au superadmin."""
+    user = await db.db.users.find_one({"username": username})
+    if not user:
+        raise HTTPException(404, detail="Utilisateur introuvable")
+    if user.get("role") == UserRole.SUPERADMIN:
+        raise HTTPException(400, detail="Impossible de supprimer le superadmin")
+    await db.db.users.delete_one({"username": username})
+    return {"message": f"Compte '{username}' supprimé"}

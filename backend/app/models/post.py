@@ -12,17 +12,22 @@ class PostSource(str, Enum):
 
 
 class PostResponse(BaseModel):
-    id:           str
-    source:       PostSource
-    post_url:     Optional[str]  = None   # URL du post sur le réseau social
-    product_url:  Optional[str]  = None   # URL du produit Taraji Store dans le post
-    text:         Optional[str]  = None   # Texte / caption du post
-    author:       Optional[str]  = None
-    author_id:    Optional[str]  = None
-    likes_count:  Optional[int]  = 0
-    comments_count: Optional[int] = 0
-    shares_count: Optional[int]  = 0
-    published_at: Optional[datetime] = None
-    imported_by:  Optional[str]  = None
-    imported_at:  Optional[datetime] = None
-    has_product:  bool           = False  # True si product_url extrait
+    id:             str
+    source:         PostSource
+    post_url:       Optional[str]  = None
+    product_url:    Optional[str]  = None
+    text:           Optional[str]  = None
+    author:         Optional[str]  = None
+    author_id:      Optional[str]  = None
+    likes_count:    Optional[int]  = 0
+    comments_count: Optional[int]  = 0
+    shares_count:   Optional[int]  = 0
+    published_at:   Optional[datetime] = None
+    imported_by:    Optional[str]  = None
+    imported_at:    Optional[datetime] = None
+    has_product:    bool           = False
+    # ── Media fields ──────────────────────────────────────────────────────────
+    thumbnail_url:  Optional[str]  = None
+    image_url:      Optional[str]  = None
+    video_url:      Optional[str]  = None
+    media_type:     Optional[str]  = None   # "image" | "video" | None

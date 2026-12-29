@@ -1,26 +1,23 @@
-# Secrets
+
+# Environment variables
 .env
-.env.local
-backend/.env
-frontend/.env
-frontend/.env.local
+.env.*
+!.env.example
 
 # Python
-backend/venv/
-**/__pycache__/
+__pycache__/
 *.pyc
-*.pyo
+venv/
+.venv/
 
 # Node
-frontend/node_modules/
-frontend/.next/
+node_modules/
+.next/
+out/
 
-# ML large files
-backend/ml/model/
-*.safetensors
-*.bin
-*.pt
-*.pth
+# IDE
+.vscode/
+.idea/
 
 # Logs
 *.log
@@ -28,3 +25,15 @@ backend/ml/model/
 # OS
 .DS_Store
 Thumbs.db
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Backend environment
+backend/.env
+backend/.env.*
+
+# Frontend environment
+frontend/.env
+frontend/.env.*

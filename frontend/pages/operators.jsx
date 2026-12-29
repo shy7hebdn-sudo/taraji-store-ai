@@ -18,7 +18,6 @@ const OperatorsPage = () => {
   const role = userRole || (typeof window !== "undefined" ? localStorage.getItem("est-role") : null);
 
   const [allUsers, setAllUsers]   = useState([]);
-  const [userStats, setUserStats] = useState({});
   const [isAdding, setIsAdding]   = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -41,16 +40,6 @@ const OperatorsPage = () => {
       const data = await res.json();
       const users = Array.isArray(data) ? data : data?.users || [];
       setAllUsers(users.filter(u => u.role === "operator"));
-
-      // Fetch per-user stats
-      const statsMap = {};
-      await Promise.all(users.map(async u => {
-        try {
-          const r = await fetch(`${API_BASE}/auth/users/${u.username}/stats`, { headers: { Authorization: `Bearer ${getToken()}` } });
-          if (r.ok) statsMap[u.username] = await r.json();
-        } catch {}
-      }));
-      setUserStats(statsMap);
     } catch {}
   };
 
@@ -120,7 +109,7 @@ const OperatorsPage = () => {
     <PageLayout maxWidth="1200px">
       <PageHeader
         title="Operators"
-        subtitle="Manage team access, distribute the Apify token, and monitor activity."
+       
         action={
           <div className="flex gap-2">
             <button onClick={() => setIsSendToken(true)}
@@ -149,12 +138,11 @@ const OperatorsPage = () => {
 
       {/* Users table */}
       <GoldCard>
-        <GoldCardHeader title="Operators" subtitle={`${allUsers.length} operator${allUsers.length !== 1 ? "s" : ""}`} />
-        <GoldTable headers={[{ label:"Member" }, { label:"Email" }, { label:"Role" }, { label:"Scraped", align:"right" }, { label:"Analyzed", align:"right" }, { label:"Actions", align:"right" }]}>
+        <GoldCardHeader title="Operators" />
+        <GoldTable headers={[{ label:"Member" }, { label:"Email" }, { label:"Role" }, { label:"Actions", align:"right" }]}>
           {allUsers.length === 0 ? (
-            <tr><td colSpan={6} className="p-12 text-center text-[rgba(240,237,232,0.3)] text-[0.875rem]">No users yet.</td></tr>
+            <tr><td colSpan={4} className="p-12 text-center text-[rgba(240,237,232,0.3)] text-[0.875rem]">No users yet.</td></tr>
           ) : allUsers.map((op, idx) => {
-            const s = userStats[op.username] || {};
             return (
             <GoldTr key={op.username} delay={0.1 + idx * 0.05}>
               <GoldTd>
@@ -168,8 +156,6 @@ const OperatorsPage = () => {
               </GoldTd>
               <GoldTd className="text-[rgba(240,237,232,0.5)]">{op.email || "—"}</GoldTd>
               <GoldTd><RoleBadge role={op.role} /></GoldTd>
-              <GoldTd className="text-right font-bold text-[#93c5fd]">{s.scraped ?? "—"}</GoldTd>
-              <GoldTd className="text-right font-bold text-[#4ade80]">{s.analyzed ?? "—"}</GoldTd>
               <GoldTd className="text-right">
                 <div className="inline-flex gap-1.5">
                   <button onClick={() => { setToEdit(op); setEdit({ name:op.name||"", email:op.email||"", newPassword:"", confirmPassword:"" }); setEditError(""); setIsEditing(true); }}
